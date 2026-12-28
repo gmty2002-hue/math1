@@ -112,4 +112,28 @@ function escapeHtml(str = "") {
     .replaceAll("&", "&amp;")
     .replaceAll("<", "&lt;")
     .replaceAll(">", "&gt;")
-    .replaceAll('"',
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;");
+}
+
+function normalizeAnswer(ans = "") {
+  return String(ans).trim().replace(/\s+/g, " ").toLowerCase();
+}
+
+function clearListeners() {
+  state.listeners.forEach(({ r, eventType, cb }) => {
+    off(r, eventType, cb);
+  });
+  state.listeners = [];
+  state.realtimeInitialized = false;
+  state.realtimeSeenIds.clear();
+  state.realtimeModalQueue = [];
+  state.activeRealtimeItem = null;
+}
+
+function registerListener(r, eventType, cb) {
+  state.listeners.push({ r, eventType, cb });
+}
+
+// ---------- Modal 關閉事件 ----------
+document.querySelectorAll("[data-close-modal]").
