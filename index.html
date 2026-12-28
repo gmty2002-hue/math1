@@ -1,0 +1,780 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>墨硯隨堂｜國中英語隨堂測驗平台</title>
+
+  <!-- Google Fonts：文青襯線與無襯線字體 -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Noto+Sans+TC:wght@300;400;500;700&family=Noto+Serif+TC:wght@500;600;700&display=swap"
+    rel="stylesheet"
+  />
+
+  <!-- Font Awesome 圖示 -->
+  <link
+    rel="stylesheet"
+    href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css"
+  />
+
+  <!-- SheetJS：前端 Excel 範本產生與解析 -->
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+
+  <!-- html2pdf.js：前端直接匯出考卷詳情 PDF -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
+  <!-- 主樣式表 -->
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- 全域載入遮罩 -->
+  <div id="global-loader" class="loader-overlay hidden">
+    <div class="loader-card">
+      <div class="spinner"></div>
+      <p id="loader-text">載入中，請稍候…</p>
+    </div>
+  </div>
+
+  <!-- 全域 Toast 訊息通知 -->
+  <div id="toast-container" class="toast-container"></div>
+
+  <!-- 頂部導覽列（登入後顯示） -->
+  <header id="app-header" class="app-header hidden">
+    <div class="header-inner">
+      <div class="brand">
+        <span class="brand-mark"><i class="fa-solid fa-feather-pointed"></i></span>
+        <div class="brand-text">
+          <span class="brand-title">墨硯隨堂</span>
+          <span class="brand-subtitle" id="header-role-badge">國中英語隨堂測驗</span>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <div class="user-chip">
+          <img id="header-avatar" src="" alt="頭像" class="avatar-sm hidden" />
+          <div class="user-chip-info">
+            <span id="header-user-name" class="user-name">使用者</span>
+            <span id="header-user-email" class="user-email">user@example.com</span>
+          </div>
+        </div>
+        <button id="btn-logout" class="btn btn-outline btn-sm" type="button">
+          <i class="fa-solid fa-arrow-right-from-bracket"></i> 登出
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 主內容容器 -->
+  <main class="main-container">
+    <!-- ==================== 1. 登入畫面 ==================== -->
+    <section id="view-login" class="view-section">
+      <div class="login-wrapper">
+        <div class="login-card">
+          <div class="login-badge">
+            <i class="fa-solid fa-book-open-reader"></i> Junior High English Quiz
+          </div>
+          <h1 class="login-title">墨硯隨堂</h1>
+          <p class="login-desc">
+            專為國中英語課堂打造的溫潤系隨堂測驗空間。<br />
+            支援即時派卷、手動複核填充題、錯題重測與 PDF 詳解匯出。
+          </p>
+
+          <div class="login-divider">
+            <span>自動分流登入</span>
+          </div>
+
+          <button id="btn-google-login" class="btn btn-google" type="button">
+            <i class="fa-brands fa-google"></i>
+            <span>使用 Google 帳號登入</span>
+          </button>
+
+          <div class="login-notes">
+            <p><i class="fa-solid fa-circle-info"></i> <strong>教師端：</strong>請使用 <code>@mail.sljh.ylc.edu.tw</code> 學校信箱登入。</p>
+            <p><i class="fa-solid fa-user-graduate"></i> <strong>學生端：</strong>使用其他 Google 信箱登入，初次使用需經老師核准。</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 2. 學生初次註冊畫面 ==================== -->
+    <section id="view-student-register" class="view-section hidden">
+      <div class="form-card-wrapper">
+        <div class="card form-card">
+          <div class="section-heading">
+            <span class="eyebrow">First Time Setup</span>
+            <h2>學生資料建立</h2>
+            <p class="muted">初次登入請填寫基本資料，送出後待授課老師核准即可開始測驗。</p>
+          </div>
+
+          <form id="form-student-register" class="form-grid">
+            <div class="form-group full">
+              <label for="stu-reg-email">Google 帳號（系統自動帶入）</label>
+              <input type="email" id="stu-reg-email" class="input" readonly />
+            </div>
+
+            <div class="form-group full">
+              <label for="stu-reg-name">學生姓名 <span class="required">*</span></label>
+              <input
+                type="text"
+                id="stu-reg-name"
+                class="input"
+                placeholder="請輸入真實姓名"
+                required
+              />
+            </div>
+
+            <div class="form-group">
+              <label for="stu-reg-class">班級 <span class="required">*</span></label>
+              <input
+                type="text"
+                id="stu-reg-class"
+                class="input"
+                list="student-class-datalist"
+                placeholder="例如：701"
+                required
+              />
+              <datalist id="student-class-datalist"></datalist>
+              <small class="hint">可從清單選擇或直接輸入班級代號（如 701、802）。</small>
+            </div>
+
+            <div class="form-group">
+              <label for="stu-reg-seat">座號 <span class="required">*</span></label>
+              <input
+                type="number"
+                id="stu-reg-seat"
+                class="input"
+                min="1"
+                max="60"
+                placeholder="例如：12"
+                required
+              />
+            </div>
+
+            <div class="form-actions full">
+              <button type="submit" class="btn btn-primary btn-block">
+                <i class="fa-solid fa-paper-plane"></i> 送出申請並等待審核
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 3. 學生等待審核 / 退回畫面 ==================== -->
+    <section id="view-student-pending" class="view-section hidden">
+      <div class="form-card-wrapper">
+        <div class="card status-card">
+          <div id="pending-icon" class="status-icon pending">
+            <i class="fa-regular fa-hourglass-half"></i>
+          </div>
+          <h2 id="pending-title">等待老師審核中</h2>
+          <p id="pending-desc" class="muted">
+            您的註冊資料已送出，請靜待英語老師於後台核准。<br />
+            核准後點擊下方「重新檢查狀態」或重新登入即可開通。
+          </p>
+
+          <div class="status-summary" id="pending-summary">
+            <div><span>姓名</span><strong id="pending-name">-</strong></div>
+            <div><span>班級</span><strong id="pending-class">-</strong></div>
+            <div><span>座號</span><strong id="pending-seat">-</strong></div>
+            <div><span>帳號</span><strong id="pending-email">-</strong></div>
+          </div>
+
+          <div class="status-actions">
+            <button id="btn-check-approval" class="btn btn-primary" type="button">
+              <i class="fa-solid fa-rotate"></i> 重新檢查審核狀態
+            </button>
+            <button id="btn-edit-rejected" class="btn btn-outline hidden" type="button">
+              <i class="fa-solid fa-pen"></i> 修改並重新送出
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 4. 教師初次註冊畫面 ==================== -->
+    <section id="view-teacher-register" class="view-section hidden">
+      <div class="form-card-wrapper">
+        <div class="card form-card">
+          <div class="section-heading">
+            <span class="eyebrow">Teacher Onboarding</span>
+            <h2>教師初次設定</h2>
+            <p class="muted">完成設定後，系統將自動為您建立任教班級清單，之後也可隨時增修。</p>
+          </div>
+
+          <form id="form-teacher-register" class="form-grid">
+            <div class="form-group full">
+              <label for="tch-reg-email">學校信箱（系統自動帶入）</label>
+              <input type="email" id="tch-reg-email" class="input" readonly />
+            </div>
+
+            <div class="form-group">
+              <label for="tch-reg-name">教師姓名 <span class="required">*</span></label>
+              <input
+                type="text"
+                id="tch-reg-name"
+                class="input"
+                placeholder="請輸入姓名"
+                required
+              />
+            </div>
+
+            <div class="form-group">
+              <label for="tch-reg-school">服務學校 <span class="required">*</span></label>
+              <input
+                type="text"
+                id="tch-reg-school"
+                class="input"
+                placeholder="例如：石榴國中"
+                required
+              />
+            </div>
+
+            <div class="form-group full">
+              <label for="tch-reg-classes">任教班級（可輸入多個，請以逗號或空格分隔）<span class="required">*</span></label>
+              <input
+                type="text"
+                id="tch-reg-classes"
+                class="input"
+                placeholder="例如：701, 702, 703, 801"
+                required
+              />
+              <small class="hint">系統會自動解析並預先建立後台班級管理清單。</small>
+            </div>
+
+            <div class="form-actions full">
+              <button type="submit" class="btn btn-primary btn-block">
+                <i class="fa-solid fa-check"></i> 完成設定並進入教師端
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 5. 學生端主畫面 ==================== -->
+    <section id="view-student-dashboard" class="view-section hidden">
+      <!-- 個人資料卡 -->
+      <div class="card profile-card">
+        <div class="profile-main">
+          <div class="profile-avatar-fallback" id="stu-profile-initial">學</div>
+          <div class="profile-info">
+            <div class="profile-tag">學生個人資料卡</div>
+            <h2 id="stu-profile-name">-</h2>
+            <p class="muted">
+              班級：<strong id="stu-profile-class">-</strong> ｜ 
+              座號：<strong id="stu-profile-seat">-</strong>
+            </p>
+          </div>
+        </div>
+        <div class="profile-stats">
+          <div class="stat-box">
+            <span class="stat-label">已完成測驗</span>
+            <strong class="stat-value" id="stu-stat-count">0</strong>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">平均分數</span>
+            <strong class="stat-value" id="stu-stat-avg">-</strong>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">待老師覆核</span>
+            <strong class="stat-value" id="stu-stat-pending">0</strong>
+          </div>
+        </div>
+      </div>
+
+      <!-- 學生端頁籤 -->
+      <div class="tabs-bar">
+        <button class="tab-btn active" data-stu-tab="exams" type="button">
+          <i class="fa-solid fa-pen-to-square"></i> 開放中考試區
+        </button>
+        <button class="tab-btn" data-stu-tab="history" type="button">
+          <i class="fa-solid fa-clock-rotate-left"></i> 歷次考試紀錄與錯題重測
+        </button>
+      </div>
+
+      <!-- 頁籤內容：考試區 -->
+      <div id="stu-tab-exams" class="tab-panel">
+        <div class="panel-header">
+          <div>
+            <h3>開放中考試</h3>
+            <p class="muted">以下為老師派發給您班級且目前開放作答的隨堂測驗。</p>
+          </div>
+        </div>
+        <div id="stu-open-exams-list" class="card-grid">
+          <div class="empty-state">
+            <i class="fa-regular fa-folder-open"></i>
+            <p>目前沒有開放中的考試</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 頁籤內容：歷次紀錄 -->
+      <div id="stu-tab-history" class="tab-panel hidden">
+        <div class="panel-header history-toolbar">
+          <div>
+            <h3>歷次考試紀錄</h3>
+            <p class="muted">
+              勾選「單次考試」可查看詳情與匯出 PDF；勾選「多次考試」可自動彙整錯題組成專屬重測卷。
+            </p>
+          </div>
+          <div class="toolbar-actions">
+            <button id="btn-view-single-detail" class="btn btn-outline" type="button" disabled>
+              <i class="fa-regular fa-file-lines"></i> 查看詳情／匯出 PDF
+            </button>
+            <button id="btn-start-wrong-retry" class="btn btn-primary" type="button" disabled>
+              <i class="fa-solid fa-arrows-rotate"></i> 錯題重測 (<span id="selected-history-count">0</span>)
+            </button>
+          </div>
+        </div>
+
+        <div class="card table-card">
+          <div class="table-responsive">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th style="width: 48px;">選取</th>
+                  <th>考試名稱</th>
+                  <th>類型</th>
+                  <th>交卷時間</th>
+                  <th>得分 / 總分</th>
+                  <th>批改狀態</th>
+                </tr>
+              </thead>
+              <tbody id="stu-history-tbody">
+                <tr>
+                  <td colspan="6" class="text-center muted">尚無作答紀錄</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 6. 學生作答畫面 ==================== -->
+    <section id="view-student-taking" class="view-section hidden">
+      <div class="taking-header card">
+        <div>
+          <span class="badge badge-sage" id="taking-mode-badge">隨堂測驗</span>
+          <h2 id="taking-exam-title">考卷名稱</h2>
+          <p class="muted" id="taking-exam-meta">共 0 題｜總分 100 分</p>
+        </div>
+        <button id="btn-exit-taking" class="btn btn-outline btn-sm" type="button">
+          <i class="fa-solid fa-arrow-left"></i> 返回列表
+        </button>
+      </div>
+
+      <form id="form-take-exam" class="taking-questions-list"></form>
+
+      <div class="taking-footer card">
+        <span class="muted">請確認所有題目皆已完成作答後再送出交卷。</span>
+        <button id="btn-submit-exam" class="btn btn-primary btn-lg" type="submit" form="form-take-exam">
+          <i class="fa-solid fa-paper-plane"></i> 確認交卷
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== 7. 教師端主畫面 ==================== -->
+    <section id="view-teacher-dashboard" class="view-section hidden">
+      <!-- 教師端頁籤 -->
+      <div class="tabs-bar teacher-tabs">
+        <button class="tab-btn active" data-tch-tab="overview" type="button">
+          <i class="fa-solid fa-chart-simple"></i> 成績統計總覽
+        </button>
+        <button class="tab-btn" data-tch-tab="exams" type="button">
+          <i class="fa-solid fa-file-pen"></i> 出題與考卷管理
+        </button>
+        <button class="tab-btn" data-tch-tab="grading" type="button">
+          <i class="fa-solid fa-spell-check"></i> 填充題批改
+          <span id="tch-pending-grade-badge" class="count-badge hidden">0</span>
+        </button>
+        <button class="tab-btn" data-tch-tab="members" type="button">
+          <i class="fa-solid fa-users"></i> 人員與班級管理
+          <span id="tch-pending-stu-badge" class="count-badge hidden">0</span>
+        </button>
+      </div>
+
+      <!-- 教師頁籤 1：成績統計總覽 -->
+      <div id="tch-tab-overview" class="tab-panel">
+        <div class="panel-header">
+          <div>
+            <h3>成績統計總覽</h3>
+            <p class="muted" id="tch-school-label">檢視各班級整體考試表現與單一學生歷次紀錄。</p>
+          </div>
+          <div class="segmented-control">
+            <button id="btn-stats-mode-class" class="seg-btn active" type="button">各班級整體統計</button>
+            <button id="btn-stats-mode-student" class="seg-btn" type="button">單一學生歷次表現</button>
+          </div>
+        </div>
+
+        <!-- 班級整體統計 -->
+        <div id="stats-view-class">
+          <div class="filter-bar card">
+            <div class="form-group inline">
+              <label for="stats-class-select">選擇班級</label>
+              <select id="stats-class-select" class="input"></select>
+            </div>
+            <div class="form-group inline">
+              <label for="stats-exam-select">選擇考卷</label>
+              <select id="stats-exam-select" class="input"></select>
+            </div>
+          </div>
+
+          <div class="kpi-grid">
+            <div class="card kpi-card">
+              <span class="stat-label">應考／實考人數</span>
+              <strong class="stat-value" id="kpi-class-attendance">0 / 0</strong>
+            </div>
+            <div class="card kpi-card">
+              <span class="stat-label">班級平均分</span>
+              <strong class="stat-value" id="kpi-class-avg">-</strong>
+            </div>
+            <div class="card kpi-card">
+              <span class="stat-label">最高分</span>
+              <strong class="stat-value" id="kpi-class-max">-</strong>
+            </div>
+            <div class="card kpi-card">
+              <span class="stat-label">最低分</span>
+              <strong class="stat-value" id="kpi-class-min">-</strong>
+            </div>
+          </div>
+
+          <div class="card table-card">
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>座號</th>
+                    <th>姓名</th>
+                    <th>考卷名稱</th>
+                    <th>交卷時間</th>
+                    <th>得分 / 總分</th>
+                    <th>狀態</th>
+                  </tr>
+                </thead>
+                <tbody id="stats-class-tbody">
+                  <tr><td colspan="6" class="text-center muted">請選擇班級與考卷以檢視統計</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- 單一學生歷次表現 -->
+        <div id="stats-view-student" class="hidden">
+          <div class="filter-bar card">
+            <div class="form-group inline">
+              <label for="stats-student-filter-class">篩選班級</label>
+              <select id="stats-student-filter-class" class="input"></select>
+            </div>
+            <div class="form-group inline">
+              <label for="stats-student-select">選擇學生</label>
+              <select id="stats-student-select" class="input"></select>
+            </div>
+          </div>
+
+          <div class="card table-card">
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>考卷名稱</th>
+                    <th>類型</th>
+                    <th>交卷時間</th>
+                    <th>得分 / 總分</th>
+                    <th>狀態</th>
+                    <th>操作</th>
+                  </tr>
+                </thead>
+                <tbody id="stats-student-tbody">
+                  <tr><td colspan="6" class="text-center muted">請選擇學生以檢視歷次表現</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 教師頁籤 2：出題與考卷管理 -->
+      <div id="tch-tab-exams" class="tab-panel hidden">
+        <div class="panel-header">
+          <div>
+            <h3>出題與考卷管理</h3>
+            <p class="muted">建立選擇題與填充題、下載／匯入 Excel 範本，並控制各班開放狀態。</p>
+          </div>
+          <div class="toolbar-actions">
+            <button id="btn-download-excel-template" class="btn btn-outline" type="button">
+              <i class="fa-solid fa-file-excel"></i> 下載 Excel 範本
+            </button>
+            <button id="btn-new-exam" class="btn btn-primary" type="button">
+              <i class="fa-solid fa-plus"></i> 建立新考卷
+            </button>
+          </div>
+        </div>
+
+        <!-- 考卷列表 -->
+        <div id="tch-exams-list" class="card-grid">
+          <div class="empty-state">
+            <i class="fa-regular fa-clipboard"></i>
+            <p>尚未建立任何考卷，點擊右上角「建立新考卷」開始出題。</p>
+          </div>
+        </div>
+
+        <!-- 考卷編輯器 Modal 內嵌表單區（以 Modal 開啟） -->
+      </div>
+
+      <!-- 教師頁籤 3：填充題事後批改清單 -->
+      <div id="tch-tab-grading" class="tab-panel hidden">
+        <div class="panel-header">
+          <div>
+            <h3>填充題待批改清單</h3>
+            <p class="muted">系統自動比對不符的英文填充題會集中於此，您可給分、給部分分數或維持錯誤。</p>
+          </div>
+          <div class="toolbar-actions">
+            <select id="grading-filter-status" class="input input-sm">
+              <option value="pending">僅顯示待批改</option>
+              <option value="all">顯示全部紀錄</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="tch-grading-list" class="grading-list">
+          <div class="empty-state">
+            <i class="fa-regular fa-circle-check"></i>
+            <p>目前沒有待批改的填充題</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 教師頁籤 4：人員與班級管理 -->
+      <div id="tch-tab-members" class="tab-panel hidden">
+        <!-- 班級清單維護 -->
+        <div class="card section-card">
+          <div class="panel-header">
+            <div>
+              <h3>班級清單管理</h3>
+              <p class="muted">新增或管理您任教的班級代號，派發考卷時將依此清單勾選。</p>
+            </div>
+            <form id="form-add-class" class="inline-form">
+              <input
+                type="text"
+                id="input-new-class"
+                class="input input-sm"
+                placeholder="輸入新班級，如 704"
+                required
+              />
+              <button type="submit" class="btn btn-primary btn-sm">
+                <i class="fa-solid fa-plus"></i> 新增班級
+              </button>
+            </form>
+          </div>
+          <div id="tch-classes-chips" class="chips-container"></div>
+        </div>
+
+        <!-- 新註冊待審核學生 -->
+        <div class="card section-card">
+          <div class="panel-header">
+            <div>
+              <h3>新註冊學生審核</h3>
+              <p class="muted">一鍵核准或退回新申請的學生帳號。</p>
+            </div>
+          </div>
+          <div class="table-responsive">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>姓名</th>
+                  <th>班級</th>
+                  <th>座號</th>
+                  <th>Google 信箱</th>
+                  <th>申請時間</th>
+                  <th>操作</th>
+                </tr>
+              </thead>
+              <tbody id="tch-pending-students-tbody">
+                <tr><td colspan="6" class="text-center muted">目前沒有待審核的學生</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- 已核准學生資料維護 -->
+        <div class="card section-card">
+          <div class="panel-header">
+            <div>
+              <h3>正式學生名單維護</h3>
+              <p class="muted">可依班級篩選，並手動修改學生的姓名、班級或座號。</p>
+            </div>
+            <select id="members-filter-class" class="input input-sm">
+              <option value="ALL">全部班級</option>
+            </select>
+          </div>
+          <div class="table-responsive">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>班級</th>
+                  <th>座號</th>
+                  <th>姓名</th>
+                  <th>Google 信箱</th>
+                  <th>操作</th>
+                </tr>
+              </thead>
+              <tbody id="tch-approved-students-tbody">
+                <tr><td colspan="5" class="text-center muted">尚無已核准學生</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== Modal 1：考卷建立與編輯器 ==================== -->
+  <div id="modal-exam-editor" class="modal-overlay hidden">
+    <div class="modal-dialog modal-xl">
+      <div class="modal-header">
+        <h3 id="exam-editor-title">建立新考卷</h3>
+        <button class="modal-close" data-close-modal="modal-exam-editor" type="button">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="edit-exam-id" />
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="edit-exam-title">考卷名稱 <span class="required">*</span></label>
+            <input type="text" id="edit-exam-title" class="input" placeholder="例如：七上 Unit 1 單字隨堂測驗" />
+          </div>
+          <div class="form-group">
+            <label for="edit-exam-desc">考試說明（選填）</label>
+            <input type="text" id="edit-exam-desc" class="input" placeholder="例如：請注意單複數與大小寫變化" />
+          </div>
+          <div class="form-group full">
+            <label>派發班級 <span class="required">*</span></label>
+            <div id="edit-exam-classes-checkboxes" class="checkbox-chips"></div>
+          </div>
+        </div>
+
+        <hr class="divider" />
+
+        <div class="editor-questions-toolbar">
+          <div>
+            <h4>題目編輯區</h4>
+            <p class="muted">目前共 <strong id="editor-q-count">0</strong> 題，總分 <strong id="editor-q-total">0</strong> 分</p>
+          </div>
+          <div class="toolbar-actions">
+            <label class="btn btn-outline btn-sm file-btn">
+              <i class="fa-solid fa-file-import"></i> 匯入 Excel 題庫
+              <input type="file" id="input-import-excel" accept=".xlsx,.xls,.csv" hidden />
+            </label>
+            <button id="btn-add-mcq" class="btn btn-outline btn-sm" type="button">
+              <i class="fa-solid fa-plus"></i> 新增選擇題
+            </button>
+            <button id="btn-add-fill" class="btn btn-outline btn-sm" type="button">
+              <i class="fa-solid fa-plus"></i> 新增填充題
+            </button>
+          </div>
+        </div>
+
+        <div id="editor-questions-container" class="editor-questions-list"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline" data-close-modal="modal-exam-editor" type="button">取消</button>
+        <button id="btn-save-exam" class="btn btn-primary" type="button">
+          <i class="fa-solid fa-floppy-disk"></i> 儲存考卷
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== Modal 2：學生資料編輯 ==================== -->
+  <div id="modal-edit-student" class="modal-overlay hidden">
+    <div class="modal-dialog modal-sm">
+      <div class="modal-header">
+        <h3>修改學生資料</h3>
+        <button class="modal-close" data-close-modal="modal-edit-student" type="button">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <form id="form-edit-student" class="modal-body form-grid">
+        <input type="hidden" id="edit-stu-uid" />
+        <div class="form-group full">
+          <label for="edit-stu-name">姓名</label>
+          <input type="text" id="edit-stu-name" class="input" required />
+        </div>
+        <div class="form-group">
+          <label for="edit-stu-class">班級</label>
+          <input type="text" id="edit-stu-class" class="input" list="teacher-class-datalist" required />
+          <datalist id="teacher-class-datalist"></datalist>
+        </div>
+        <div class="form-group">
+          <label for="edit-stu-seat">座號</label>
+          <input type="number" id="edit-stu-seat" class="input" min="1" max="60" required />
+        </div>
+      </form>
+      <div class="modal-footer">
+        <button class="btn btn-outline" data-close-modal="modal-edit-student" type="button">取消</button>
+        <button type="submit" form="form-edit-student" class="btn btn-primary">儲存變更</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== Modal 3：考卷詳情與匯出 PDF ==================== -->
+  <div id="modal-attempt-detail" class="modal-overlay hidden">
+    <div class="modal-dialog modal-lg">
+      <div class="modal-header">
+        <h3>作答詳情與解答</h3>
+        <button class="modal-close" data-close-modal="modal-attempt-detail" type="button">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div id="pdf-export-area" class="pdf-sheet">
+          <div class="pdf-header">
+            <div>
+              <h2 id="detail-exam-title">考卷名稱</h2>
+              <p id="detail-student-info" class="muted">學生資訊</p>
+            </div>
+            <div class="pdf-score-box">
+              <span>總得分</span>
+              <strong id="detail-score">0 / 100</strong>
+            </div>
+          </div>
+          <div id="detail-questions-list" class="detail-questions-list"></div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline" data-close-modal="modal-attempt-detail" type="button">關閉</button>
+        <button id="btn-export-pdf" class="btn btn-primary" type="button">
+          <i class="fa-solid fa-file-pdf"></i> 匯出 PDF 檔
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== Modal 4：教師端即時填充題批改彈窗 ==================== -->
+  <div id="modal-realtime-grade" class="modal-overlay hidden">
+    <div class="modal-dialog modal-md">
+      <div class="modal-header alert-header">
+        <div>
+          <span class="badge badge-terracotta">即時待批改通知</span>
+          <h3>填充題手動複核</h3>
+        </div>
+        <button class="modal-close" data-close-modal="modal-realtime-grade" type="button">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <div class="modal-body" id="realtime-grade-body">
+        <!-- 由 app.js 動態填入 -->
+      </div>
+    </div>
+  </div>
+
+  <!-- 主邏輯腳本（Firebase v10+ Modular SDK 由 app.js 內以 CDN import） -->
+  <script type="module" src="app.js"></script>
+</body>
+</html>
